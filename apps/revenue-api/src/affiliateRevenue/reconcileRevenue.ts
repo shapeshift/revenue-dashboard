@@ -2,7 +2,7 @@ import { bnOrZero } from '../lib/bignumber'
 import type { Service } from '../types'
 import { getDateStartTimestamp } from '../utils/date'
 
-import { ACROSS_CHAINS } from './across/constants'
+import { ACROSS_CHAINS, ACROSS_ONCHAIN_UNTIL } from './across/constants'
 import { ETHEREUM_CHAIN_ID } from './constants'
 import { DEBRIDGE_CHAINS } from './debridge/constants'
 import { getPayablePartnerFee } from './payablePartnerFee'
@@ -38,6 +38,9 @@ const TRACKED_CHAIN_IDS: Partial<Record<Service, ReadonlySet<string>>> = {
 export function getUncollectedReason(swap: PartnerSwap, assetId: string): string | undefined {
   const service = SWAPPER_TO_SERVICE[swap.swapperName]
   if (!service) return `unmapped swapper "${swap.swapperName}"`
+
+  // Across' API covers every chain
+  if (service === 'across' && getDateStartTimestamp(swap.date) >= ACROSS_ONCHAIN_UNTIL) return
 
   const chainId = assetId.split('/')[0] ?? ''
   if (TRACKED_CHAIN_IDS[service] && !TRACKED_CHAIN_IDS[service].has(chainId)) {
