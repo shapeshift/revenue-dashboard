@@ -3,10 +3,12 @@ import { parseAbiItem } from 'viem'
 
 import {
   ARBITRUM_CHAIN_ID,
+  ARC_CHAIN_ID,
   AVALANCHE_CHAIN_ID,
   BASE_CHAIN_ID,
   BSC_CHAIN_ID,
   DAO_TREASURY_ARBITRUM,
+  DAO_TREASURY_ARC,
   DAO_TREASURY_AVALANCHE,
   DAO_TREASURY_BASE,
   DAO_TREASURY_BSC,
@@ -65,4 +67,5 @@ export const KYBER_CHAINS: KyberChain[] = [
   { chainId: AVALANCHE_CHAIN_ID, network: 'avalanche', treasury: DAO_TREASURY_AVALANCHE },
   { chainId: ELYSIUM_CHAIN_ID, network: 'elysium', treasury: DAO_TREASURY_ELYSIUM },
   { chainId: SONIC_CHAIN_ID, network: 'sonic', treasury: DAO_TREASURY_SONIC },
+  { chainId: ARC_CHAIN_ID, network: 'arc', treasury: DAO_TREASURY_ARC },
 ]

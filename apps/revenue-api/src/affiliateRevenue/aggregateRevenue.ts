@@ -36,6 +36,7 @@ const chainMap: Record<string, string> = {
   'eip155:146': 'Sonic',
   'eip155:42220': 'Celo',
   'eip155:60808': 'BOB',
+  'eip155:5042': 'Arc',
 
   'bip122:000000000019d6689c085ae165831e93': 'Bitcoin',
   'bip122:000000000000000000651ef99cb9fcbe': 'Bitcoin Cash',
