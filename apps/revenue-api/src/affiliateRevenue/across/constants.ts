@@ -29,6 +29,11 @@ import {
   UNICHAIN_CHAIN_ID,
 } from '../constants'
 
+export const ACROSS_API_URL = 'https://api.across.to'
+
+// web moved to Across' v1 API (shapeshift/web#12888), which pays app fees monthly instead of per fill
+export const ACROSS_ONCHAIN_UNTIL = 1795564800 // 2026-11-25
+
 // The fill's MulticallHandler pays the app fee to the destination chain's treasury; CCTP/OFT routes use permissioned ones
 // Source: @across-protocol/contracts deployed-addresses.json (Robinhood's from the Swap API, not listed there yet)
 export const ACROSS_HANDLERS_BY_CHAIN_ID: Record<string, readonly string[]> = {

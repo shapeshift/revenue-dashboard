@@ -4,9 +4,10 @@ import { DAO_TREASURIES } from '../constants'
 import { enrichFeesWithUsdPrices } from '../enrichment'
 import type { Fees } from '../types'
 import type { EvmLogClient, Log } from '../utils'
-import { getCachedFees, getTreasuryFees, settleChains } from '../utils'
+import { fetchUntil, getCachedFees, getTreasuryFees, settleChains } from '../utils'
 
-import { ACROSS_CHAINS, ACROSS_HANDLERS_BY_CHAIN_ID } from './constants'
+import { getApiFees } from './api'
+import { ACROSS_CHAINS, ACROSS_HANDLERS_BY_CHAIN_ID, ACROSS_ONCHAIN_UNTIL } from './constants'
 
 // Current SpokePools emit FilledRelay; FilledV3Relay is its address-typed predecessor, still in the ABI
 const FILL_ABI = parseAbi([
@@ -62,7 +63,13 @@ const getFeesForChain = async (
     })
   }
 
-  const { fees } = await getCachedFees('across', chainId, startTimestamp, endTimestamp, fetchRange)
+  const { fees } = await getCachedFees(
+    'across',
+    chainId,
+    startTimestamp,
+    endTimestamp,
+    fetchUntil(ACROSS_ONCHAIN_UNTIL, fetchRange)
+  )
 
   return fees
 }
@@ -70,14 +77,17 @@ const getFeesForChain = async (
 export const getFees = async (startTimestamp: number, endTimestamp: number): Promise<Fees[]> => {
   const startTime = Date.now()
 
-  const perChain = await settleChains(
-    'across',
-    ACROSS_CHAINS,
-    ({ chainId }) => chainId,
-    ({ chainId, treasury }) => getFeesForChain(chainId, treasury, startTimestamp, endTimestamp)
-  )
+  const [perChain, { fees: apiFees }] = await Promise.all([
+    settleChains(
+      'across',
+      ACROSS_CHAINS,
+      ({ chainId }) => chainId,
+      ({ chainId, treasury }) => getFeesForChain(chainId, treasury, startTimestamp, endTimestamp)
+    ),
+    getCachedFees('across', 'api', startTimestamp, endTimestamp, getApiFees),
+  ])
 
-  const allFees = perChain.flat().sort((a, b) => b.timestamp - a.timestamp)
+  const allFees = [...perChain.flat(), ...apiFees].sort((a, b) => b.timestamp - a.timestamp)
   const duration = Date.now() - startTime
   console.log(`[across] Total: ${allFees.length} fees across ${ACROSS_CHAINS.length} chains in ${duration}ms`)
 
