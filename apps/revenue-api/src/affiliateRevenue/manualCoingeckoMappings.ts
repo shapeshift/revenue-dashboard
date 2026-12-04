@@ -26,11 +26,6 @@ export const MANUAL_COINGECKO_MAPPINGS: Record<string, string> = {
   'eip155:22776/erc20:0x05ab928d446d8ce6761e368c8e7be03c3168a9ec': 'ethereum',
   'eip155:22776/erc20:0xb877e3562a660c7861117c2f1361a26abaf19beb': 'bitcoin',
 
-  // Arc — until web ships its eip155_5042 adapter
-  'eip155:5042/slip44:60': 'usd-coin',
-  'eip155:5042/erc20:0x3600000000000000000000000000000000000000': 'usd-coin',
-  'eip155:5042/erc20:0xbef5f6d51cb62b58e6a8f77868681825c6fe21c1': 'euro-coin',
-
   // Starknet Native USDC (Circle official) - 1:1 with USDC
   'starknet:SN_MAIN/token:0x033068f6539f8e6e6b131e6b2b814e6c34a5224bc66947c47dab9dfee93b35fb': 'usd-coin',
 
