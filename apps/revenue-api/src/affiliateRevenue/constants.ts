@@ -16,6 +16,7 @@ export const DAO_TREASURY_UNICHAIN = '0xF5AA59151bE6515C4Ca68A0282CF68B3eA4846fC
 export const DAO_TREASURY_ELYSIUM = '0xF5AA59151bE6515C4Ca68A0282CF68B3eA4846fC'
 export const DAO_TREASURY_INK = '0xF5AA59151bE6515C4Ca68A0282CF68B3eA4846fC'
 export const DAO_TREASURY_SONIC = '0xF5AA59151bE6515C4Ca68A0282CF68B3eA4846fC'
+export const DAO_TREASURY_ARC = '0xF5AA59151bE6515C4Ca68A0282CF68B3eA4846fC'
 
 export const DAO_TREASURIES: ReadonlySet<string> = new Set(
   [
@@ -74,6 +75,7 @@ export const ROBINHOOD_CHAIN_ID = 'eip155:4663'
 export const ELYSIUM_CHAIN_ID = 'eip155:99901'
 export const INK_CHAIN_ID = 'eip155:57073'
 export const SONIC_CHAIN_ID = 'eip155:146'
+export const ARC_CHAIN_ID = 'eip155:5042'
 
 // Slip44 coin type values for native assets
 export const SLIP44 = {
@@ -138,6 +140,7 @@ export const COINGECKO_CHAINS: Record<string, { platform: string; nativeCoinId: 
   'eip155:146': { platform: 'sonic', nativeCoinId: 'sonic-3' },
   'eip155:42220': { platform: 'celo', nativeCoinId: 'celo' },
   'eip155:60808': { platform: 'bob-network', nativeCoinId: 'ethereum' },
+  'eip155:5042': { platform: 'arc', nativeCoinId: 'usd-coin' },
 }
 
 // Midgard lists a streaming swap under its start time but only adds the affiliate payout once it completes, up to ~24h later

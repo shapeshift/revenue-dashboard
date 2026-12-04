@@ -1,5 +1,6 @@
 import {
   ARBITRUM_CHAIN_ID,
+  ARC_CHAIN_ID,
   AVALANCHE_CHAIN_ID,
   BASE_CHAIN_ID,
   BSC_CHAIN_ID,
@@ -38,6 +39,7 @@ const ALCHEMY_NETWORK_BY_CHAIN_ID: Record<string, string> = {
   [ELYSIUM_CHAIN_ID]: 'elysium-mainnet',
   [INK_CHAIN_ID]: 'ink-mainnet',
   [SONIC_CHAIN_ID]: 'sonic-mainnet',
+  [ARC_CHAIN_ID]: 'arc-mainnet',
 }
 
 // Networks where Alchemy refuses any eth_getLogs over this many blocks outright; the rest only cap the log count

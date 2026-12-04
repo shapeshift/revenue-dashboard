@@ -96,6 +96,17 @@ export const ASSET_OVERRIDES: Record<string, Asset> = {
     icon: '',
   },
 
+  // Arc's native gas token is USDC at 18 decimals; 0x3600…0000 is a 6-decimal ERC-20 view of the same balance
+  'eip155:5042/slip44:60': {
+    assetId: 'eip155:5042/slip44:60',
+    chainId: 'eip155:5042',
+    symbol: 'USDC',
+    precision: 18,
+    name: 'USDC',
+    color: '',
+    icon: '',
+  },
+
   // Native APT on Aptos
   'aptos:1/slip44:637': {
     assetId: 'aptos:1/slip44:637',
