@@ -84,9 +84,8 @@ shapeshift-revenue-dashboard/
 # Install dependencies
 bun install
 
-# Copy per-app env templates
+# Copy the API env template
 cp apps/revenue-api/.env.example apps/revenue-api/.env
-cp apps/revenue-dashboard/.env.example apps/revenue-dashboard/.env
 
 # Edit apps/revenue-api/.env with your API keys
 # Required: ACROSS_API_KEY, ALCHEMY_API_KEY, BEBOP_API_KEY, NEAR_INTENTS_API_KEY, RELAY_API_KEY, ZRX_API_KEY
@@ -137,15 +136,11 @@ bun build:frontend  # Outputs to apps/revenue-dashboard/dist/
 | `ZRX_API_KEY`          | API key for 0x Trade Analytics                             | Yes                |
 | `PORT`                 | Server port                                                | No (default: 4200) |
 
-### Frontend (Vercel)
+### Frontend (Railway)
 
-| Variable            | Description     | Default                            |
-| ------------------- | --------------- | ---------------------------------- |
-| `VITE_API_BASE_URL` | Backend API URL | `https://api.proxy.shapeshift.com` |
-
-For local development, set `VITE_API_BASE_URL` in `apps/revenue-dashboard/.env`.
-In production, Vercel injects the value from the project's environment settings
-at build time.
+`VITE_API_BASE_URL` (backend API URL) is committed in `apps/revenue-dashboard/.env`
+(local API default) and `.env.production` (Railway build). Override locally in
+`.env.local`.
 
 ## API Reference
 
