@@ -24,6 +24,6 @@
 
     "jsx": "react-jsx"
   },
-  "include": ["*.ts", "*.mts", "*.js", "*.mjs"],
+  "include": ["*.ts", "*.mts", "*.js", "*.mjs", ".railway/*.ts"],
   "exclude": ["dist", "node_modules"]
 }

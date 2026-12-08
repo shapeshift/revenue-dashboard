@@ -11,6 +11,8 @@ logs
 # Environment
 .env*
 !.env.example
+!apps/revenue-dashboard/.env
+!apps/revenue-dashboard/.env.production
 
 # Editor / IDE
 .vscode/*

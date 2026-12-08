@@ -11,7 +11,7 @@ import { getDiagnostics, startDiagnostics } from './utils/diagnostics'
 
 const app = new Hono()
 
-// Enable CORS for Vercel frontend
+// Enable CORS for the dashboard frontend
 app.use(cors())
 
 // Health check endpoint
