@@ -140,7 +140,7 @@ bun build:frontend  # Outputs to apps/revenue-dashboard/dist/
 
 `VITE_API_BASE_URL` (backend API URL) is committed in `apps/revenue-dashboard/.env`
 (local API default) and `.env.production` (Railway build). Override locally in
-`.env.local`.
+`.env.local`, or `.env.production.local` for a local production build.
 
 ## API Reference
 
