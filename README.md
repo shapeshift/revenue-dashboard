@@ -7,7 +7,7 @@ A monorepo containing a dashboard for tracking affiliate revenue from ShapeShift
 This is a **bun monorepo** with two apps:
 
 - **Backend API** (`apps/revenue-api/`) - Hono server deployed to Railway
-- **Frontend Dashboard** (`apps/revenue-dashboard/`) - React SPA deployed to Vercel
+- **Frontend Dashboard** (`apps/revenue-dashboard/`) - React SPA deployed to Railway
 
 ```
 shapeshift-revenue-dashboard/
@@ -22,15 +22,14 @@ shapeshift-revenue-dashboard/
 │   │   ├── tsconfig.json
 │   │   └── tsup.config.ts
 │   │
-│   └── revenue-dashboard/   # Frontend (Vercel)
+│   └── revenue-dashboard/   # Frontend (Railway)
 │       ├── src/
 │       ├── package.json
 │       ├── vite.config.ts
 │       └── tsconfig.json
 │
-├── package.json             # Root workspace config
-├── railway.json             # Railway deployment config
-└── vercel.json              # Vercel deployment config
+├── .railway/railway.ts      # Railway infrastructure as code
+└── package.json             # Root workspace config
 ```
 
 ## Features
@@ -208,42 +207,21 @@ Response:
 
 ## Deployment
 
-### Backend (Railway)
+Both apps deploy from `main` to the `production` environment of the Railway
+`revenue-dashboard` project, declared in [`.railway/railway.ts`](.railway/railway.ts):
+`revenue-api` at `api.revenue.shapeshift.com` and `revenue-dashboard` (static SPA) at
+`revenue.shapeshift.com`.
 
-1. Push this repo to GitHub
-2. Create a new project in [Railway](https://railway.app)
-3. Select "Deploy from GitHub" and choose this repository
-4. Railway auto-detects `railway.json` configuration
-5. Add environment variables in Railway dashboard:
-   - `ACROSS_API_KEY`
-   - `ALCHEMY_API_KEY`
-   - `BEBOP_API_KEY`
-   - `NEAR_INTENTS_API_KEY`
-   - `RELAY_API_KEY`
-   - `ZRX_API_KEY`
-6. Deploy
+The `Railway Config` workflow runs `railway config apply` on every push to `main`.
+Service variables and custom domains are managed in the Railway dashboard, not in
+`.railway/railway.ts`. The `revenue-dashboard` service needs
+`RAILPACK_SPA_OUTPUT_DIR=apps/revenue-dashboard/dist`.
 
-Railway configuration (in `railway.json`):
+Preview changes locally before merging:
 
-- Build command: `bun install && bun build:backend`
-- Start command: `bun apps/revenue-api/dist/server.js`
-- Health check: `/health`
-
-### Frontend (Vercel)
-
-1. Push this repo to GitHub
-2. Import the repo in [Vercel](https://vercel.com/new)
-3. Vercel auto-detects `vercel.json` configuration
-4. Add environment variable:
-   - `VITE_API_BASE_URL` = `https://your-railway-app.railway.app`
-5. Deploy
-
-Vercel configuration (in `vercel.json`):
-
-- Build command: `bun build:frontend`
-- Output directory: `apps/revenue-dashboard/dist`
-- Framework: Vite
-- SPA rewrites configured
+```bash
+RAILWAY_PROJECT_ID=bf0da271-8ade-422a-befa-04fa87f2f809 railway config plan --environment production
+```
 
 ## Project Structure
 
