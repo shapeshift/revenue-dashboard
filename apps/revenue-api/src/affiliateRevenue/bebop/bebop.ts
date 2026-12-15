@@ -7,13 +7,7 @@ import { enrichFeesWithUsdPrices } from '../enrichment'
 import type { Fees } from '../types'
 import { buildAssetId, decimalToBaseUnit, getCachedFees } from '../utils'
 
-import {
-  BEBOP_API_KEY,
-  BEBOP_API_URL,
-  NANOSECONDS_PER_SECOND,
-  REQUEST_TIMEOUT_MS,
-  SHAPESHIFT_REFERRER,
-} from './constants'
+import { BEBOP_API_KEY, BEBOP_API_URL, NANOSECONDS_PER_SECOND, REQUEST_TIMEOUT_MS } from './constants'
 import type { Trade, TradesResponse } from './types'
 import { isChargedTrade, nextPageEnd, toChainId } from './utils'
 
@@ -27,8 +21,8 @@ const fetchTrades = async (startTimestamp: number, endTimestamp: number): Promis
     const cursor = end
     const { data } = await withRetry('bebop/trades', () =>
       axios.get<TradesResponse>(BEBOP_API_URL, {
-        params: { source: SHAPESHIFT_REFERRER, start: start.toString(), end: cursor.toString() },
-        headers: { 'source-auth': BEBOP_API_KEY },
+        params: { start: start.toString(), end: cursor.toString() },
+        headers: { Authorization: `Bearer ${BEBOP_API_KEY}` },
         timeout: REQUEST_TIMEOUT_MS,
       })
     )
