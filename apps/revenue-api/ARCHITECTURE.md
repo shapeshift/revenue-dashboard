@@ -52,10 +52,12 @@ AffiliateRevenue.getAffiliateRevenue()
 
 **Two-tier caching**:
 
-1. **Settled days**: complete UTC days, cached for 24h from when they were fetched (reads don't extend it). The daily refetch picks up late-settling swaps and heals a day cached during an outage.
+1. **Settled days**: complete UTC days, cached for 24 hours after fetching. EVM scans fetched at least 48 hours after the day ended are retained for 30 days. Reads never extend expiry.
 2. **Recent**: days that haven't settled, refetched at most hourly.
 
 A day is settled 15 minutes after it ends, or 26 hours after for THORChain and MayaChain: Midgard dates a streaming swap at its start but only adds the affiliate payout when it completes.
+
+On Railway the API writes settled days to `fees.sqlite` on the single replica's volume at `/data`. An absent or unavailable volume leaves the in-memory cache working. Bump `VERSION` in `feeCache.ts` when a change to fee extraction needs a historical backfill. Expired rows are pruned daily on writes.
 
 Historical price series are cached separately and don't expire, since past prices don't change.
 
@@ -155,8 +157,8 @@ volume = feeAmount / 0.0055;
 
 **Data freshness**:
 
-- Current day: Real-time (no cache)
-- Settled days: refetched daily (THORChain/MayaChain days wait 26h to settle)
+- Current day: cached for an hour per window
+- Settled days: refetched after 24 hours or 30 days for older EVM scans (THORChain/MayaChain days wait 26h to settle)
 
 **Rate limits**:
 

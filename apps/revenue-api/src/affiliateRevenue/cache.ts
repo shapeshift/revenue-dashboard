@@ -1,20 +1,17 @@
+import { join } from 'node:path'
+
 import { LRUCache } from 'lru-cache'
 
 import { getDateEndTimestamp, getDateRange, timestampToDate } from '../utils/date'
 import { registerGauge } from '../utils/diagnostics'
 
+import { createFeeCache } from './feeCache'
 import type { Fees } from './types'
 
 export { getDateEndTimestamp, getDateRange, getDateStartTimestamp, timestampToDate } from '../utils/date'
 
-// Prices are swap-time, so a refetch only changes a day if the provider's data did; the daily
-// refetch picks up late-settling swaps and heals a day cached during an outage. Reads don't extend it.
-export const feeCache = new LRUCache<string, Fees[]>({
-  max: 50_000,
-  maxSize: 500_000_000,
-  sizeCalculation: fees => fees.length * 200 + 100,
-  ttl: 1000 * 60 * 60 * 24,
-})
+const mount = process.env.RAILWAY_VOLUME_MOUNT_PATH
+const feeCache = createFeeCache(mount ? join(mount, 'fees.sqlite') : undefined)
 
 // Today never settles, so it is refetched; this bounds that to once an hour per window
 export const recentFeeCache = new LRUCache<string, Fees[]>({
@@ -55,7 +52,7 @@ export const tryGetCachedFees = (service: string, chainId: string, date: string)
 
 export const saveCachedFees = (service: string, chainId: string, date: string, fees: Fees[]): void => {
   const key = getCacheKey(service, chainId, date)
-  feeCache.set(key, fees)
+  feeCache.set(key, fees, service, chainId, date)
 }
 
 export const splitDateRange = (
