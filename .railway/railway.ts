@@ -1,12 +1,14 @@
-import { defineRailway, github, project, service } from 'railway/iac'
+import { defineRailway, github, project, service, volume } from 'railway/iac'
 
 const source = github('shapeshift/revenue-dashboard', { branch: 'main', checkSuites: true })
 const sharedWatchPatterns = ['bun.lock', 'package.json', 'tsconfig.json']
 const multiRegionConfig = { 'us-west2': { numReplicas: 1 } }
 
 export default defineRailway(() => {
+  const cache = volume('revenue-cache', { region: 'us-west2', sizeMB: 1024 })
   const api = service('revenue-api', {
     source,
+    volumeMounts: { '/data': cache },
     build: {
       builder: 'RAILPACK',
       buildCommand: 'bun build:backend',
@@ -36,7 +38,7 @@ export default defineRailway(() => {
   })
 
   // railway@3.20.3 types lack `variables`, which the CLI reads; a non-literal skips the excess-property check
-  const definition = { variables: { managed: false }, resources: [api, dashboard] }
+  const definition = { variables: { managed: false }, resources: [cache, api, dashboard] }
 
   return project('revenue-dashboard', definition)
 })

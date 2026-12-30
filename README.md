@@ -62,7 +62,7 @@ shapeshift-revenue-dashboard/
 - Hono (HTTP framework)
 - TypeScript
 - Viem (Ethereum interactions)
-- LRU Cache (90-day TTL)
+- In-memory LRU cache with SQLite persistence for settled fees on Railway
 
 ### Frontend
 
