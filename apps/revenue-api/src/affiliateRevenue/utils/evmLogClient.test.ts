@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'bun:test'
+import { afterEach, describe, expect, it, setSystemTime } from 'bun:test'
 
 import { createEvmLogClient, getSuggestedEnd, isBehindHead, isRangeRefusal } from './evmLogClient'
 import { RpcError } from './rpcCall'
@@ -46,6 +46,25 @@ const blocks = (logs: { blockNumber: string }[]) => logs.map(log => Number(BigIn
 const sequence = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i)
 
 describe('getLogs', () => {
+  it('pauses only the exhausted Alchemy key across networks and resumes after a minute', async () => {
+    const node = mockNode(0, () => refuse(429, 'Monthly capacity limit exceeded. Visit the dashboard.'))
+    const read = (network: string, key: string) =>
+      createEvmLogClient(network, `https://${network}.g.alchemy.com/v2/${key}`, 'test').getLogs(undefined, [], 1, 2)
+    try {
+      expect(await read('eth', 'first').catch((e: unknown) => e)).toBeInstanceOf(RpcError)
+      expect(await read('arb', 'first').catch((e: unknown) => e)).toBeInstanceOf(RpcError)
+      expect(node.requests).toHaveLength(1)
+
+      const restored = mockNode(10, () => refuse(400, 'unused'))
+      expect(await read('arb', 'second')).toHaveLength(2)
+      setSystemTime(new Date(Date.now() + 61_000))
+      expect(await read('arb', 'first')).toHaveLength(2)
+      expect(restored.requests).toHaveLength(2)
+    } finally {
+      setSystemTime()
+    }
+  })
+
   it('asks for the whole range once when the node accepts it', async () => {
     const node = mockNode(10_000, () => refuse(400, 'unused'))
     const logs = await client().getLogs(undefined, [], 100, 2_599)

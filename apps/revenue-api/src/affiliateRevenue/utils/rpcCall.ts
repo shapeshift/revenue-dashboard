@@ -25,10 +25,14 @@ export class RpcError extends Error {
 export const isRateLimited = (error: unknown): boolean =>
   error instanceof RpcError && (error.status === 429 || /rate limit|too many requests/i.test(error.rpcMessage ?? ''))
 
+export const isMonthlyLimit = (error: unknown): boolean =>
+  error instanceof RpcError && /monthly capacity limit exceeded/i.test(error.rpcMessage ?? '')
+
 export const isRetryableRpcError = (error: unknown): boolean =>
-  isRetryableError(error) ||
-  isRateLimited(error) ||
-  (error instanceof RpcError && (error.transient || (error.status ?? 0) >= 500))
+  !isMonthlyLimit(error) &&
+  (isRetryableError(error) ||
+    isRateLimited(error) ||
+    (error instanceof RpcError && (error.transient || (error.status ?? 0) >= 500)))
 
 export const createRpcCaller = (rpcUrl: string, timeoutMs = 30000) => {
   const call = async <T>(method: string, params: unknown[]): Promise<T> => {

@@ -11,7 +11,7 @@ import {
 } from '../cache'
 
 import { findBlockByTimestamp } from './findBlockByTimestamp'
-import { createRpcCaller, isRateLimited, isRetryableRpcError, RpcError } from './rpcCall'
+import { createRpcCaller, isMonthlyLimit, isRateLimited, isRetryableRpcError, RpcError } from './rpcCall'
 
 export type Log = { address: Hex; topics: [Hex, ...Hex[]]; data: Hex; blockNumber: Hex; transactionHash: Hex }
 export type LogTopics = (Hex | Hex[] | null)[]
@@ -37,13 +37,30 @@ export type Receipt = { from: Hex; status: Hex; logs: Log[] }
 
 // Requests in flight per endpoint key: Alchemy meters one key across all its networks, so every client shares it
 const ENDPOINT_CONCURRENCY = 10
-const endpointLimiters = new Map<string, ReturnType<typeof createSemaphore>>()
+// Don't drain the queue into an exhausted account. Probe again after a minute in case capacity was restored.
+const createEndpointLimiter = () => {
+  const limit = createSemaphore(ENDPOINT_CONCURRENCY)
+  let resumeAt = 0
+  return <T>(fn: () => Promise<T>) =>
+    limit(async () => {
+      if (Date.now() < resumeAt)
+        throw new RpcError('Monthly capacity limit exceeded', 429, 'Monthly capacity limit exceeded')
+      try {
+        return await fn()
+      } catch (error) {
+        if (isMonthlyLimit(error)) resumeAt = Date.now() + 60_000
+        throw error
+      }
+    })
+}
+
+const endpointLimiters = new Map<string, ReturnType<typeof createEndpointLimiter>>()
 
 const getEndpointLimiter = (rpcUrl: string) => {
   const url = new URL(rpcUrl)
   const key = url.hostname.endsWith('.g.alchemy.com') ? `alchemy${url.pathname}` : url.origin
   let limiter = endpointLimiters.get(key)
-  if (!limiter) endpointLimiters.set(key, (limiter = createSemaphore(ENDPOINT_CONCURRENCY)))
+  if (!limiter) endpointLimiters.set(key, (limiter = createEndpointLimiter()))
   return limiter
 }
 
