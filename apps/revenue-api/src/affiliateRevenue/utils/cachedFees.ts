@@ -19,17 +19,52 @@ export type CachedFeesResult = {
 }
 
 // A scan outlives its provider deadline so its result still lands, so a later sweep joins it instead of stacking another
-const fetchOnce = createInflight<Fees[]>()
+const fetchSettledOnce = createInflight<Fees[][]>()
+const fetchRecentOnce = createInflight<Fees[]>()
 
-/**
- * Serve a service+chain's fees for a window from the per-day cache, fetching
- * only the days we're missing.
- *
- * Settled days never change, so they're cached forever; the trailing
- * not-yet-final window (see `getCacheableThreshold`) is refetched once its
- * short TTL lapses. `fetchRange` is called at most twice: once for the
- * contiguous span of missing cacheable days, once for the recent window.
- */
+// Walk in UTC order so a cached day ends the preceding gap. Fetch gaps one at a time
+// per chain, even if old and new cache entries alternate across a long report.
+const fetchSettled = async (
+  service: Service,
+  chainId: string,
+  dates: string[],
+  fetchRange: (start: number, end: number) => Promise<Fees[]>
+): Promise<CachedFeesResult> => {
+  const days: Fees[][] = []
+  const missing: string[] = []
+  let cacheHits = 0
+
+  const fetchGap = async () => {
+    const start = getDateStartTimestamp(missing[0])
+    const end = getDateEndTimestamp(missing[missing.length - 1])
+    const gap = await fetchSettledOnce(`${service}:${chainId}:${start}:${end}`, async () => {
+      const feesByDate = groupFeesByDate(await fetchRange(start, end))
+      return missing.map(date => {
+        // An empty day is a valid result too.
+        const fees = feesByDate[date] ?? []
+        saveCachedFees(service, chainId, date, fees)
+        return fees
+      })
+    })
+    for (const fees of gap) days.push(fees)
+    missing.length = 0
+  }
+
+  for (const date of dates) {
+    const cached = tryGetCachedFees(service, chainId, date)
+    if (!cached) {
+      missing.push(date)
+      continue
+    }
+    if (missing.length) await fetchGap()
+    days.push(cached)
+    cacheHits++
+  }
+  if (missing.length) await fetchGap()
+
+  return { fees: days.flat(), cacheHits, cacheMisses: dates.length - cacheHits }
+}
+
 const fetchRecent = async (
   service: Service,
   chainId: string,
@@ -41,7 +76,7 @@ const fetchRecent = async (
   const cached = recentFeeCache.get(key)
   if (cached) return cached
 
-  return fetchOnce(key, async () => {
+  return fetchRecentOnce(key, async () => {
     const fees = await fetchRange(start, end)
     recentFeeCache.set(key, fees)
     return fees
@@ -67,42 +102,10 @@ export const getCachedFees = async (
 ): Promise<CachedFeesResult> => {
   const threshold = getCacheableThreshold(settleDelaySeconds)
   const { cacheableDates, recentStart } = splitDateRange(startTimestamp, endTimestamp, threshold)
-
-  const cacheLookups = cacheableDates.map(date => ({
-    date,
-    cached: tryGetCachedFees(service, chainId, date),
-  }))
-  const cachedFees = cacheLookups.flatMap(({ cached }) => cached ?? [])
-  const datesToFetch = cacheLookups.filter(({ cached }) => !cached).map(({ date }) => date)
-
-  // The two windows are disjoint and independent, so fetch them concurrently —
-  // on a cold cache that halves the wall-clock of a paginated on-chain scan.
-  const [newFees, recentFees] = await Promise.all([
-    (async () => {
-      if (datesToFetch.length === 0) return []
-
-      const fetchStart = getDateStartTimestamp(datesToFetch[0])
-      const fetchEnd = getDateEndTimestamp(datesToFetch[datesToFetch.length - 1])
-      const fetched = await fetchOnce(`${service}:${chainId}:${fetchStart}:${fetchEnd}`, () =>
-        fetchRange(fetchStart, fetchEnd)
-      )
-
-      // Cache every requested date, including the ones with no fees — an empty
-      // day is a real answer, and not storing it means refetching it forever.
-      const feesByDate = groupFeesByDate(fetched)
-      for (const date of datesToFetch) {
-        saveCachedFees(service, chainId, date, feesByDate[date] || [])
-      }
-
-      // the fetched span can cover cached days between missing ones; those already came from the cache
-      return datesToFetch.flatMap(date => feesByDate[date] ?? [])
-    })(),
+  const [settled, recentFees] = await Promise.all([
+    fetchSettled(service, chainId, cacheableDates, fetchRange),
     recentStart === null ? Promise.resolve([]) : fetchRecent(service, chainId, recentStart, endTimestamp, fetchRange),
   ])
 
-  return {
-    fees: [...cachedFees, ...newFees, ...recentFees],
-    cacheHits: cacheableDates.length - datesToFetch.length,
-    cacheMisses: datesToFetch.length,
-  }
+  return { ...settled, fees: settled.fees.concat(recentFees) }
 }
