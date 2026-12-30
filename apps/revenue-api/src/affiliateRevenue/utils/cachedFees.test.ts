@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { saveCachedFees } from '../cache'
+import { getDateEndTimestamp, getDateStartTimestamp, saveCachedFees } from '../cache'
 import type { Fees } from '../types'
 
 import { fetchUntil, getCachedFees } from './cachedFees'
@@ -10,20 +10,43 @@ const fee = (date: string): Fees =>
   ({ amount: '1', assetId: 'a', chainId: 'test:gap', service: 'across', timestamp: day(date), txHash: date }) as Fees
 
 describe('getCachedFees', () => {
-  // the missing days are fetched as one span, which also returns the cached day between them
-  test('a cached day between missing days is counted once', async () => {
-    saveCachedFees('across', 'test:gap', '2026-01-02', [fee('2026-01-02')])
-    const fetchRange = () => Promise.resolve(['2026-01-01', '2026-01-02', '2026-01-03'].map(fee))
+  test('scans only contiguous gaps and reuses cached days, including empty ones', async () => {
+    const [a, b, c, d, e, f] = ['2026-01-01', '2026-01-02', '2026-01-03', '2026-01-04', '2026-01-05', '2026-01-06']
+    saveCachedFees('across', 'test:gap', c, [fee(c)])
+    saveCachedFees('across', 'test:gap', e, [])
 
-    const { fees } = await getCachedFees(
-      'across',
-      'test:gap',
-      day('2026-01-01') - 43200,
-      day('2026-01-03') + 43199,
-      fetchRange
-    )
+    const calls: [number, number][] = []
+    const fetchRange = (start: number, end: number) => {
+      calls.push([start, end])
+      return Promise.resolve([a, c, d, f].map(fee).filter(item => item.timestamp >= start && item.timestamp <= end))
+    }
+    const read = () => getCachedFees('across', 'test:gap', getDateStartTimestamp(a), getDateEndTimestamp(f), fetchRange)
 
-    expect(fees.map(f => f.txHash).sort()).toEqual(['2026-01-01', '2026-01-02', '2026-01-03'])
+    const fees = [a, c, d, f].map(fee)
+    expect(await read()).toEqual({ fees, cacheHits: 2, cacheMisses: 4 })
+    expect(await read()).toEqual({ fees, cacheHits: 6, cacheMisses: 0 })
+    expect(calls).toEqual([
+      [getDateStartTimestamp(a), getDateEndTimestamp(b)],
+      [getDateStartTimestamp(d), getDateEndTimestamp(d)],
+      [getDateStartTimestamp(f), getDateEndTimestamp(f)],
+    ])
+  })
+
+  test('keeps completed gaps when a later gap fails', async () => {
+    saveCachedFees('across', 'test:partial', '2026-01-02', [])
+    const calls: number[] = []
+    const start = getDateStartTimestamp('2026-01-01')
+    const end = getDateEndTimestamp('2026-01-03')
+    const read = () =>
+      getCachedFees('across', 'test:partial', start, end, from => {
+        calls.push(from)
+        if (calls.length === 2) return Promise.reject(new Error('scan failed'))
+        return Promise.resolve([])
+      })
+
+    expect(await read().catch((err: Error) => err.message)).toBe('scan failed')
+    expect(await read()).toEqual({ fees: [], cacheHits: 2, cacheMisses: 1 })
+    expect(calls).toEqual([start, getDateStartTimestamp('2026-01-03'), getDateStartTimestamp('2026-01-03')])
   })
 
   test('a second caller joins a scan already running for the same range', async () => {
