@@ -35,6 +35,10 @@ export const getDateEndTimestamp = (date: string): number => {
   return Math.floor(new Date(date + 'T23:59:59Z').getTime() / 1000)
 }
 
+// Keep three full calendar years available for historical comparisons, including a leap day.
+const MAX_REPORT_DAYS = 1096
+const FIRST_REPORT_DATE = '2014-01-01'
+
 export type DateRange = { ok: true; startTimestamp: number; endTimestamp: number } | { ok: false; error: string }
 
 // Validate YYYY-MM-DD start/end query params into UTC day-bounded unix timestamps.
@@ -49,10 +53,25 @@ export function parseDateRange(startDate?: string, endDate?: string): DateRange 
   const startTimestamp = getDateStartTimestamp(startDate)
   const endTimestamp = getDateEndTimestamp(endDate)
 
-  if (isNaN(startTimestamp)) return { ok: false, error: 'Invalid startDate value' }
-  if (isNaN(endTimestamp)) return { ok: false, error: 'Invalid endDate value' }
+  if (isNaN(startTimestamp) || timestampToDate(startTimestamp) !== startDate) {
+    return { ok: false, error: 'Invalid startDate value' }
+  }
+  if (isNaN(endTimestamp) || timestampToDate(endTimestamp) !== endDate) {
+    return { ok: false, error: 'Invalid endDate value' }
+  }
 
   if (startTimestamp > endTimestamp) return { ok: false, error: 'startDate must be on or before endDate' }
 
-  return { ok: true, startTimestamp, endTimestamp }
+  if (startDate < FIRST_REPORT_DATE) {
+    return { ok: false, error: `startDate must be on or after ${FIRST_REPORT_DATE}` }
+  }
+  if (endTimestamp - startTimestamp >= MAX_REPORT_DAYS * 86_400) {
+    return { ok: false, error: `Reports are limited to ${MAX_REPORT_DAYS} days` }
+  }
+
+  // Month-end and month-to-date reports should reuse today's data and cache entry.
+  const today = timestampToDate(Date.now() / 1000)
+  if (startDate > today) return { ok: false, error: 'startDate cannot be in the future' }
+
+  return { ok: true, startTimestamp, endTimestamp: Math.min(endTimestamp, getDateEndTimestamp(today)) }
 }

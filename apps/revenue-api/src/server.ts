@@ -8,6 +8,7 @@ import './assetData/AssetDataService' // top-level await initializes the asset D
 import { affiliateRevenueRoute } from './routes/affiliateRevenue'
 import { partnerRevenueRoute } from './routes/partnerRevenue'
 import { getDiagnostics, startDiagnostics } from './utils/diagnostics'
+import { createRevenueLimiter } from './utils/revenueLimiter'
 
 const app = new Hono()
 
@@ -23,6 +24,8 @@ const debugToken = process.env['DEBUG_TOKEN']
 if (debugToken) {
   app.get('/debug/inflight', bearerAuth({ token: debugToken }), c => c.json(getDiagnostics()))
 }
+
+app.get('/api/v1/:type/revenue', createRevenueLimiter())
 
 // Affiliate revenue endpoint
 app.route('/api/v1', affiliateRevenueRoute)

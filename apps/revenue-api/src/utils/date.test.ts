@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { parseDateRange } from './date'
+import { parseDateRange, timestampToDate } from './date'
 
 describe('parseDateRange', () => {
   test('accepts a valid ordered range', () => {
@@ -27,5 +27,26 @@ describe('parseDateRange', () => {
   test('rejects a malformed date', () => {
     expect(parseDateRange('2024-1-1', '2024-01-01').ok).toBe(false)
     expect(parseDateRange('2024-01-01', undefined).ok).toBe(false)
+  })
+
+  test('rejects invalid calendar dates even when JavaScript normalises them', () => {
+    expect(parseDateRange('2025-02-29', '2025-03-01').ok).toBe(false)
+    expect(parseDateRange('2024-02-29', '2024-02-30').ok).toBe(false)
+    expect(parseDateRange('2024-02-29', '2024-02-29').ok).toBe(true)
+  })
+
+  test('bounds both the report duration and the earliest date', () => {
+    expect(parseDateRange('0000-01-01', '9999-12-31').ok).toBe(false)
+    expect(parseDateRange('2013-12-31', '2014-01-01').ok).toBe(false)
+    expect(parseDateRange('2014-01-01', '2016-12-31').ok).toBe(true)
+    expect(parseDateRange('2014-01-01', '2017-01-01').ok).toBe(false)
+  })
+
+  test('clamps a future end to today UTC and rejects future-only windows', () => {
+    const now = Date.now() / 1000
+    const today = timestampToDate(now)
+    const tomorrow = timestampToDate(now + 86_400)
+    expect(parseDateRange(today, tomorrow)).toEqual(parseDateRange(today, today))
+    expect(parseDateRange(tomorrow, tomorrow).ok).toBe(false)
   })
 })

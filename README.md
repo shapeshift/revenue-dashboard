@@ -144,6 +144,10 @@ bun build:frontend  # Outputs to apps/revenue-dashboard/dist/
 
 ## API Reference
 
+Both `GET /api/v1/affiliate/revenue` and `GET /api/v1/partner/revenue` accept up to 1,096 inclusive UTC days starting on or after 2014-01-01. Reports ending in the future run through today. Invalid dates, future starts and longer ranges return HTTP 400.
+
+The two endpoints share a rolling one-minute limit of 12 requests per client IP and 60 per API process. Excess requests return HTTP 429 with a `Retry-After` delay in seconds. Railway deployments use the [public proxy's X-Real-IP header](https://docs.railway.com/networking/public-networking/specs-and-limits). Direct deployments use the socket address.
+
 ### GET /api/v1/affiliate/revenue
 
 Query parameters:
