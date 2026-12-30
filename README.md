@@ -136,6 +136,8 @@ bun build:frontend  # Outputs to apps/revenue-dashboard/dist/
 | `ZRX_API_KEY`          | API key for 0x Trade Analytics                             | Yes                |
 | `PORT`                 | Server port                                                | No (default: 4200) |
 
+For an optional fallback, set `MONAD_ARCHIVE_RPC_URL` to a Monad mainnet archive endpoint supporting historical account state and `debug_traceBlockByNumber` with `callTracer`. Without it, the API retries a missing Monad block once at the same height. If the block is still unavailable, the provider reports a failure.
+
 ### Frontend (Railway)
 
 `VITE_API_BASE_URL` (backend API URL) is committed in `apps/revenue-dashboard/.env`
