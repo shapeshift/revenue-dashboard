@@ -9,7 +9,9 @@ import {
   saveCachedBlockNumber,
   saveCachedBlockTimestamp,
 } from '../cache'
+import { MONAD_CHAIN_ID } from '../constants'
 
+import { createMonadStateReader } from './archiveState'
 import { findBlockByTimestamp } from './findBlockByTimestamp'
 import { createRpcCaller, isRateLimited, isRetryableRpcError, RpcError } from './rpcCall'
 
@@ -212,22 +214,25 @@ export const createEvmLogClient = (chainId: string, rpcUrl: string, context: str
     return receipt
   }
 
-  const retryLaggingNode = (error: unknown) => isBehindHead(error) || isRetryableRpcError(error)
+  const readState = <T>(method: string, params: unknown[]): Promise<T> =>
+    call<T>(method, params, error => isBehindHead(error) || isRetryableRpcError(error))
+
+  const state = chainId === MONAD_CHAIN_ID ? createMonadStateReader(readState) : readState
 
   // Needs archive state for historical blocks
   const getAccountState = async (address: string, blockNumber: number): Promise<AccountState> => {
     const [balance, nonce] = await Promise.all([
-      call<Hex>('eth_getBalance', [address, toHex(blockNumber)], retryLaggingNode),
-      call<Hex>('eth_getTransactionCount', [address, toHex(blockNumber)], retryLaggingNode),
+      state<Hex>('eth_getBalance', [address, toHex(blockNumber)]),
+      state<Hex>('eth_getTransactionCount', [address, toHex(blockNumber)]),
     ])
     return { balance: BigInt(balance), nonce: Number(BigInt(nonce)) }
   }
 
   const getCode = (address: string, blockNumber: number): Promise<Hex> =>
-    call<Hex>('eth_getCode', [address, toHex(blockNumber)], retryLaggingNode)
+    state<Hex>('eth_getCode', [address, toHex(blockNumber)])
 
   const traceBlock = (blockNumber: number): Promise<BlockTrace> =>
-    call<BlockTrace>('debug_traceBlockByNumber', [toHex(blockNumber), { tracer: 'callTracer' }], retryLaggingNode)
+    state<BlockTrace>('debug_traceBlockByNumber', [toHex(blockNumber), { tracer: 'callTracer' }])
 
   return {
     chainId,
